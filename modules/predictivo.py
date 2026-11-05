@@ -276,3 +276,6 @@ class ServicioPrediccion:
             ))
 
         return resultados
+
+if __name__ == "__main__":
+    pass

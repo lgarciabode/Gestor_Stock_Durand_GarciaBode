@@ -159,6 +159,7 @@ class CalculadoraParametros:
         """Devuelve la cantidad de días de reposición que se está considerando para calcular los umbrales."""
         return self._dias_reposicion
 
+
     @property
     def dias_seguridad(self) -> int:
         """Devuelve la cantidad de días de seguridad que se está considerando para calcular los umbrales."""
