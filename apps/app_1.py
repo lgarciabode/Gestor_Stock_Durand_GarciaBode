@@ -40,6 +40,7 @@ from modules.crud import (AlertaNoEncontradaError, GestorInventarioBD,
 from modules.modelos import EstadoStock
 from modules.plan_compras import HORIZONTES, PlanDeCompras
 from modules.predictivo import ServicioPrediccion
+from modules.exportador import exportar_orden_compra_txt
 from modules.movimientos import MovimientoInvalidoError, ServicioMovimientos
 from modules.proveedores import (ConsultaProveedores, ProveedorInvalidoError,
                                  ProveedorNoEncontradoError, ServicioProveedores)
@@ -644,6 +645,38 @@ def registrar_rutas(app: Flask) -> None:
             ultimo_dato=date.fromisoformat(periodo[1]).strftime("%d/%m/%Y") if periodo else None,
             texto_cantidad=texto_cantidad,
         )
+
+    @app.route("/prediccion/descargar_txt", methods=["POST"])
+    @login_required
+    def descargar_prediccion_txt():
+        """Genera y descarga el archivo .txt de la orden de compra sugerida."""
+        try:
+            # 1. Obtener el horizonte seleccionado del formulario ('7d', '30d', '60d', '90d')
+            horizonte = request.form.get("horizonte", "7d")
+
+            # 2. Obtener datos del servicio predictivo
+            gestor = GestorInventarioBD(obtener_bd())
+            servicio = ServicioPrediccion(gestor_bd=gestor)
+            resultados = servicio.generar_predicciones_catalogo(meses_a_proyectar=3)
+
+            # 3. Exportar a un archivo temporal local
+            nombre_archivo = f"orden_compra_sugerida_{horizonte}.txt"
+            ruta_archivo = exportar_orden_compra_txt(
+                resultados=resultados,
+                ruta_salida=nombre_archivo,
+                horizonte_dias=horizonte
+            )
+
+            # 4. Enviar el archivo para descarga directa en el navegador
+            return send_file(
+                ruta_archivo,
+                as_attachment=True,
+                download_name=nombre_archivo,
+                mimetype="text/plain"
+            )
+        except Exception as e:
+            flash(f"Error al generar la orden de compra: {str(e)}", "warning")
+            return redirect(url_for("prediccion"))
 
     # ------------------------------------------------------------ Proveedores
 

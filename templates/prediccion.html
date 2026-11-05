@@ -23,6 +23,28 @@
   </form>
 </section>
 
+<!-- Panel de Exportación a TXT -->
+<section class="panel" style="margin-top: 1rem;">
+  <form action="{{ url_for('descargar_prediccion_txt') }}" method="post" class="filtros" style="align-items: center; justify-content: space-between;">
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <label for="horizonte_export" class="opcion-chica" style="font-weight: bold;">
+        Exportar Orden de Compra Sugerida (.TXT):
+      </label>
+      <select name="horizonte" id="horizonte_export" class="opcion-chica" style="padding: 0.4rem; border-radius: 4px; border: 1px solid #ccc;">
+        <option value="7d" {{ 'selected' if horizonte == 7 or horizonte == '7d' }}>7 días (Lead Time del proveedor)</option>
+        <option value="30d" {{ 'selected' if horizonte == 30 or horizonte == '30d' }}>30 días (1 mes)</option>
+        <option value="60d" {{ 'selected' if horizonte == 60 or horizonte == '60d' }}>60 días (2 meses)</option>
+        <option value="90d" {{ 'selected' if horizonte == 90 or horizonte == '90d' }}>90 días (3 meses)</option>
+      </select>
+    </div>
+    <div class="filtros-botones">
+      <button type="submit" class="boton" style="background-color: #28a745; color: white; border: none;">
+        Descargar Orden (.TXT)
+      </button>
+    </div>
+  </form>
+</section>
+
 <section class="kpis kpis-3">
   <article class="tarjeta">
     <div class="etiqueta">Repuestos para comprar</div>

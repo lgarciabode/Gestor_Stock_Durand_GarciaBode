@@ -131,66 +131,7 @@ class ResultadoPrediccion:
     demanda_acumulada_dias: Dict[str, float]      # {'30d': X, '60d': Y, '90d': Z}
     sugerencia_recompra_dias: Dict[str, float]    # {'30d': X, '60d': Y, '90d': Z}
 
-
-# class ServicioPrediccion:
-#     """Orquestador principal de las predicciones coordina lectura, prediccion y calculo de reabastecimiento."""
-
-#     def __init__(self, gestor_bd: Optional[GestorInventarioBD] = None, fecha_referencia: Optional[str] = None):#, gestor_bd = None, repositorio_datos = None):
-#         """gestor_bd es instancia de GestorInventarioBD del crud.py"""
-#         self.gestor_bd = gestor_bd #or repositorio_datos
-#         self.fecha_referencia = fecha_referencia
-
-#     def generar_predicciones_catalogo(self, meses_a_proyectar: int = 3, fecha_referencia: Optional[str] = None, tipos_demanda = tuple('INGRESO',)) -> List[ResultadoPrediccion]:
-#         """Genera proyecciones y sugerencias para todo el catalogo activo"""
-#         if self.gestor_bd is None:
-#             raise ValueError("No se proporcionó un gestor de base de datos válido.")
-        
-#         #Lectura directa desde el CRUD 
-       
-#         df_movimientos = self.gestor_bd.obtener_todos_los_movimientos_df()
-#         df_catalogos = self.gestor_bd.obtener_catalogo_repuestos_df()
-
-#         # Solo los movimientos que representan demanda (ver tipos_demanda)
-#         if 'tipo' in df_movimientos.columns:
-#             df_movimientos = df_movimientos[df_movimientos['tipo'].isin(tipos_demanda)]
-
-#         resultados = []
-
-#         for _, repuesto in df_catalogos.iterrows():
-#             # Convertir a int si es posible (como un "1" de SQLite), si no dejarlo como string ("REP-001"):
-#             r_id = int(repuesto['id']) if str(repuesto['id']).isdigit() else repuesto['id']
-#             descripcion = repuesto.get('descripcion_normalizada', repuesto.get('descripcion', ''))
-
-#             serie = PreprocesadorPredicciones.preparar_serie_mensual(df_movimientos, r_id, tipos_demanda=tipos_demanda,fecha_referencia=fecha_referencia)
-
-#             estrategia = PredictorDemandaFactory.obtener_estrategia(serie)
-#             proyeccion = estrategia.predecir(serie, meses_a_proyectar)
-            
-#             demanda_promedio = round(sum(proyeccion) / len(proyeccion), 2) if proyeccion else 0.0
-#             stock_actual = float(repuesto.get('stock_actual', 0.0))
-
-#             #Acumulados
-#             demanda_30d = round(proyeccion[0], 2) if len(proyeccion) >= 1 else 0.0
-#             demanda_60d = round(sum(proyeccion[:2]), 2) if len(proyeccion) >= 2 else demanda_30d
-#             demanda_90d = round(sum(proyeccion[:3]), 2) if len(proyeccion) >= 3 else demanda_60d
-
-#             #Sugerencias de compra restando stock actual
-#             recompra_30d = max(0.0, round(demanda_30d - stock_actual, 2))
-#             recompra_60d = max(0.0, round(demanda_60d - stock_actual, 2))
-#             recompra_90d = max(0.0, round(demanda_90d - stock_actual, 2))
-
-#             resultados.append(ResultadoPrediccion(
-#                 repuesto_id=r_id,
-#                 descripcion=descripcion,
-#                 metodo_aplicado=estrategia.__class__.__name__,
-#                 demanda_mensual_estimada=demanda_promedio,
-#                 proyeccion_por_mes=proyeccion,
-#                 demanda_acumulada_dias={'30d': demanda_30d, '60d': demanda_60d, '90d': demanda_90d},
-#                 sugerencia_recompra_dias={'30d': recompra_30d, '60d': recompra_60d, '90d': recompra_90d}
-#             ))
-
-#         return resultados
-
+@dataclass
 class ServicioPrediccion:
     """Orquestador principal que coordina la lectura, predicción y cálculo de reabastecimiento."""
 
@@ -258,12 +199,17 @@ class ServicioPrediccion:
             stock_actual = float(repuesto.get('stock_actual', 0.0))
 
             demanda_30d = round(proyeccion[0], 2) if len(proyeccion) >= 1 else 0.0
+            demanda_7d = round(demanda_30d * (7/30), 2)
             demanda_60d = round(sum(proyeccion[:2]), 2) if len(proyeccion) >= 2 else demanda_30d
             demanda_90d = round(sum(proyeccion[:3]), 2) if len(proyeccion) >= 3 else demanda_60d
 
+            recompra_7d = max(0.0, round(demanda_7d - stock_actual, 2))
             recompra_30d = max(0.0, round(demanda_30d - stock_actual, 2))
             recompra_60d = max(0.0, round(demanda_60d - stock_actual, 2))
             recompra_90d = max(0.0, round(demanda_90d - stock_actual, 2))
+
+
+            
 
             resultados.append(ResultadoPrediccion(
                 repuesto_id=r_id,
@@ -271,8 +217,17 @@ class ServicioPrediccion:
                 metodo_aplicado=estrategia.__class__.__name__,
                 demanda_mensual_estimada=demanda_promedio,
                 proyeccion_por_mes=proyeccion,
-                demanda_acumulada_dias={'30d': demanda_30d, '60d': demanda_60d, '90d': demanda_90d},
-                sugerencia_recompra_dias={'30d': recompra_30d, '60d': recompra_60d, '90d': recompra_90d}
+                demanda_acumulada_dias=
+                {'7d': demanda_7d,
+                 '30d': demanda_30d, 
+                 '60d': demanda_60d, 
+                 '90d': demanda_90d
+                 },
+                sugerencia_recompra_dias={
+                    '7d': recompra_7d,
+                    '30d': recompra_30d, 
+                    '60d': recompra_60d, 
+                    '90d': recompra_90d}
             ))
 
         return resultados
